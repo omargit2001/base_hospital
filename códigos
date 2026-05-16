@@ -1,0 +1,80 @@
+
+
+-- 1. Mostrar sólo citas donde conozco al paciente
+SELECT c.cita_id, p.nombre AS paciente, c.fecha, c.motivo
+FROM citas c
+INNER JOIN pacientes p ON c.paciente_id = p.paciente_id;
+
+-- 2. Mostrar todos los pacientes, incluso los que nunca pidieron turno
+SELECT p.nombre, c.cita_id, c.fecha
+FROM pacientes p
+LEFT JOIN citas c ON p.paciente_id = c.paciente_id;
+
+-- 3. Mostrar todos los médicos, incluso si no tienen pacientes hoy
+SELECT m.nombre AS medico, m.especialidad, c.fecha
+FROM medicos m
+LEFT JOIN citas c ON m.medico_id = c.medico_id;
+
+-- 4. ¿Cuántas citas tiene cada médico? ¿Cuántos pacientes atendió?
+SELECT m.nombre AS medico, COUNT(c.cita_id) AS total_citas, COUNT(DISTINCT c.paciente_id) AS pacientes_atendidos
+FROM medicos m
+LEFT JOIN citas c ON m.medico_id = c.medico_id
+GROUP BY m.nombre;
+
+-- 5. ¿Qué especialidades tenemos en el hospital?
+SELECT DISTINCT especialidad FROM medicos;
+
+-- 6. ¿Qué obras sociales tienen los pacientes que pidieron turno?
+SELECT DISTINCT p.obra_social
+FROM pacientes p
+INNER JOIN citas c ON p.paciente_id = c.paciente_id
+WHERE p.obra_social IS NOT NULL;
+
+-- 7. Médicos que tienen más de 1 cita programada
+SELECT m.nombre, COUNT(c.cita_id) AS cantidad_citas
+FROM medicos m
+JOIN citas c ON m.medico_id = c.medico_id
+GROUP BY m.nombre
+HAVING COUNT(c.cita_id) > 1;
+
+-- 8. Todos los pacientes y todas las citas, estén o no relacionadas
+SELECT p.nombre AS paciente, c.cita_id, c.fecha
+FROM pacientes p
+FULL OUTER JOIN citas c ON p.paciente_id = c.paciente_id;
+
+-- 9. ¿Qué citas tenemos programadas entre el 5 y el 7 de mayo de 2026?
+SELECT * FROM citas 
+WHERE fecha BETWEEN '2026-05-05' AND '2026-05-07';
+
+-- 10. ¿Qué pacientes tienen 'Gómez' o 'López' en su nombre?
+SELECT * FROM pacientes 
+WHERE nombre LIKE '%Gómez%' OR nombre LIKE '%López%';
+
+-- 11. Muéstrame las 3 citas más próximas que aún no fueron atendidas
+SELECT * FROM citas 
+WHERE atendido = FALSE
+ORDER BY fecha ASC, hora ASC
+LIMIT 3;
+
+-- 12. ¿Cuántos pacientes de cada obra social tenemos, incluyendo los particulares?
+SELECT COALESCE(obra_social, 'Particular') AS obra_social, COUNT(*) AS total
+FROM pacientes 
+GROUP BY obra_social;
+
+-- 13. ¿Cuál es la edad promedio de los pacientes que se atienden con cada médico?
+SELECT m.nombre AS medico, ROUND(AVG(p.edad), 2) AS edad_promedio
+FROM medicos m
+JOIN citas c ON m.medico_id = c.medico_id
+JOIN pacientes p ON c.paciente_id = p.paciente_id
+GROUP BY m.nombre;
+
+-- 14. ¿Qué médicos trabajan en el mismo piso que el Dr. García?
+SELECT m.nombre, s.piso
+FROM medicos m
+JOIN salas s ON m.sala_id = s.sala_id
+WHERE s.piso = (
+    SELECT s2.piso 
+    FROM medicos m2 
+    JOIN salas s2 ON m2.sala_id = s2.sala_id 
+    WHERE m2.nombre = 'Dr. García'
+) AND m.nombre <> 'Dr. García';
